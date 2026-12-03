@@ -23,40 +23,42 @@ def download_cli(version)
   return extract_path
 end
 
-repository_path = env_has_key("AC_REPOSITORY_DIR")
-sonar_parameters = ENV["AC_SONAR_PARAMETERS"]
-extra_parameters = ENV["AC_SONAR_EXTRA_PARAMETERS"]
-sonar_properties = (Pathname.new repository_path).join("sonar-project.properties")
+if __FILE__ == $PROGRAM_NAME
+  repository_path = env_has_key("AC_REPOSITORY_DIR")
+  sonar_parameters = ENV["AC_SONAR_PARAMETERS"]
+  extra_parameters = ENV["AC_SONAR_EXTRA_PARAMETERS"]
+  sonar_properties = (Pathname.new repository_path).join("sonar-project.properties")
 
-if sonar_parameters.nil?
-  puts "No project parameters found. Using project's sonar-project.properties"
-else
-  if File.exist?(sonar_properties)
-    puts "sonar-project.properties exists appending to it"
-    File.open(sonar_properties, "a") do |file|
-      file.puts sonar_parameters
-    end
+  if sonar_parameters.nil?
+    puts "No project parameters found. Using project's sonar-project.properties"
   else
-    puts "Creating sonar-project.properties"
-    File.open(sonar_properties, "w") do |file|
-      file.write(sonar_parameters)
+    if File.exist?(sonar_properties)
+      puts "sonar-project.properties exists appending to it"
+      File.open(sonar_properties, "a") do |file|
+        file.puts sonar_parameters
+      end
+    else
+      puts "Creating sonar-project.properties"
+      File.open(sonar_properties, "w") do |file|
+        file.write(sonar_parameters)
+      end
     end
   end
-end
 
-cli_version = ENV["AC_SONAR_VERSION"] || "latest"
-if cli_version == "latest"
-  puts "Getting latest SonarQube CLI version number..."
-  json = JSON.parse(`curl -s https://api.github.com/repos/SonarSource/sonar-scanner-cli/releases/latest`)
-  cli_version = json["tag_name"]
-end
+  cli_version = ENV["AC_SONAR_VERSION"] || "latest"
+  if cli_version == "latest"
+    puts "Getting latest SonarQube CLI version number..."
+    json = JSON.parse(`curl -s https://api.github.com/repos/SonarSource/sonar-scanner-cli/releases/latest`)
+    cli_version = json["tag_name"]
+  end
 
-cli_path = download_cli(cli_version)
-command = "#{cli_path}/bin/sonar-scanner"
-if !extra_parameters.nil? && extra_parameters != ""
-  command.concat(" #{extra_parameters}")
-end
+  cli_path = download_cli(cli_version)
+  command = "#{cli_path}/bin/sonar-scanner"
+  if !extra_parameters.nil? && extra_parameters != ""
+    command.concat(" #{extra_parameters}")
+  end
 
-Dir.chdir(repository_path) {
-  run_command(command)
-}
+  Dir.chdir(repository_path) {
+    run_command(command)
+  }
+end
